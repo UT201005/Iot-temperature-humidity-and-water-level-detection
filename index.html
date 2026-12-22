@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Microgreens IoT Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            font-family: Arial;
+            background: #e8f5e9;
+            text-align: center;
+        }
+
+        h1 {
+            color: #2e7d32;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            width: 200px;
+            margin: 10px;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px gray;
+        }
+
+        .value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1b5e20;
+        }
+
+        table {
+            margin: auto;
+            border-collapse: collapse;
+            width: 60%;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid black;
+            padding: 8px;
+        }
+
+        th {
+            background: #4caf50;
+            color: white;
+        }
+
+        img {
+            width: 200px;
+            margin: 10px;
+            border-radius: 10px;
+        }
+
+        .alert {
+            font-weight: bold;
+        }
+
+        .danger { color: red; }
+        .safe { color: green; }
+    </style>
+</head>
+
+<body>
+
+<h1>🌱 Microgreens IoT Dashboard</h1>
+
+<!-- IMAGE SECTION -->
+<img src="C:\Users\UMA\OneDrive\Pictures\micro green.jpeg" style="width:600px;height:auto;"/>
+
+
+<div class="container">
+
+    <div class="card">
+        <h3>Temperature</h3>
+        <div class="value" id="temp">0</div> °C
+    </div>
+
+    <div class="card">
+        <h3>Humidity</h3>
+        <div class="value" id="hum">0</div> %
+    </div>
+
+    <div class="card">
+        <h3>Water Level</h3>
+        <div class="value" id="water">0</div>
+    </div>
+
+    <div class="card">
+        <h3>Status</h3>
+        <div id="status" class="alert safe">NORMAL</div>
+    </div>
+
+</div>
+
+<!-- CHART -->
+<h2>📊 Temperature vs Humidity (Live Trend)</h2>
+<canvas id="chart" width="600" height="300"></canvas>
+
+<!-- TABLE -->
+<h2>📋 History (Live Data Log)</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Time</th>
+            <th>Temperature</th>
+            <th>Humidity</th>
+        </tr>
+    </thead>
+    <tbody id="tableBody"></tbody>
+</table>
+
+<script>
+let chart;
+
+function initChart(){
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: 'Temperature',
+                    borderColor: 'red',
+                    data: []
+                },
+                {
+                    label: 'Humidity',
+                    borderColor: 'blue',
+                    data: []
+                }
+            ]
+        }
+    });
+}
+
+function updateData(){
+
+    fetch('/data')
+    .then(res => res.json())
+    .then(data => {
+
+        document.getElementById("temp").innerHTML = data.temperature;
+        document.getElementById("hum").innerHTML = data.humidity;
+        document.getElementById("water").innerHTML = data.water_level;
+
+        let status = document.getElementById("status");
+
+        if(data.buzzer == 1){
+            status.innerHTML = "ALERT ⚠️";
+            status.className = "alert danger";
+        } else {
+            status.innerHTML = "NORMAL ✅";
+            status.className = "alert safe";
+        }
+    });
+
+    fetch('/history')
+    .then(res => res.json())
+    .then(history => {
+
+        let labels = [];
+        let tempData = [];
+        let humData = [];
+
+        let table = "";
+
+        history.forEach(item => {
+            labels.push(item.time);
+            tempData.push(item.temperature);
+            humData.push(item.humidity);
+
+            table += `
+                <tr>
+                    <td>${item.time}</td>
+                    <td>${item.temperature}</td>
+                    <td>${item.humidity}</td>
+                </tr>
+            `;
+        });
+
+        document.getElementById("tableBody").innerHTML = table;
+
+        chart.data.labels = labels;
+        chart.data.datasets[0].data = tempData;
+        chart.data.datasets[1].data = humData;
+        chart.update();
+    });
+}
+
+initChart();
+setInterval(updateData, 2000);
+</script>
+
+</body>
+</html>
